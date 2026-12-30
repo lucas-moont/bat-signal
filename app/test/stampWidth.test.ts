@@ -27,7 +27,7 @@ const narrow = /@container app \(max-width: 330px\) \{([\s\S]*?)\n\}/.exec(repor
 /** A place a stamp sits: the room it gives, the letter spacing (em) there, and the size it sets. */
 interface Room {
   width: number
-  tracking: number
+  tracking: (tight: number) => number
   /** The stamp's size there, from the Theme's --stamp-size. */
   size: (stampSize: number) => number
   /** Whether the stamp's padding and border count against the room (they do but in the strip). */
@@ -47,14 +47,18 @@ const MARGIN_PADDING = sides(declared(cssRule(report, '.entry__margin'), 'paddin
 const ROOMS: Record<string, Room> = {
   'the Night Report margin': {
     width: px(declared(cssRule(report, '.report'), '--margin')) - MARGIN_PADDING,
-    tracking: px(declared(stamp, 'letter-spacing')),
+    tracking: (tight) => tight,
     size: (s) => s,
     boxed: true,
     words: marginWords,
   },
   "the narrowest panel's Night Report margin": {
     width: px(declared(cssRule(narrow, '.report'), '--margin')) - MARGIN_PADDING,
-    tracking: px(declared(cssRule(narrow, '.report .stamp'), 'letter-spacing')),
+    tracking: (tight) =>
+      Math.min(
+        tight,
+        px(/^min\(([\d.]+em)/.exec(declared(cssRule(narrow, '.report .stamp'), 'letter-spacing'))![1]!),
+      ),
     size: (s) => s,
     boxed: true,
     words: marginWords,
@@ -64,7 +68,7 @@ const ROOMS: Record<string, Room> = {
     width:
       px(declared(cssRule(signal, '.notice-wrap'), 'width')) -
       sides(declared(cssRule(signal, '.notice'), 'padding')),
-    tracking: px(declared(stamp, 'letter-spacing')),
+    tracking: () => px(declared(stamp, 'letter-spacing')),
     size: (s) => s,
     boxed: true,
     words: (id) => Object.values(THEMES[id].words.terms.stamp).map((word) => word.toUpperCase()),
@@ -75,7 +79,7 @@ const ROOMS: Record<string, Room> = {
       px(declared(strip, 'width')) -
       sides(declared(strip, 'padding')) -
       2 * px(declared(strip, 'border-width')),
-    tracking: px(declared(stamp, 'letter-spacing')),
+    tracking: (tight) => tight,
     size: (s) =>
       s - px(/var\(--stamp-size\)\s*-\s*([\d.]+px)/.exec(declared(strip, 'font-size'))?.[1] ?? '0'),
     boxed: false,
@@ -94,6 +98,7 @@ function stampFace(id: ThemeId) {
     family,
     file: join(__dirname, `../node_modules/@fontsource/${slug}/files/${slug}-latin-${weight}-normal.woff`),
     size: px(value('--stamp-size')),
+    tight: px(value('--stamp-tracking-tight')),
     border: px(value('--stamp-border')),
   }
 }
@@ -114,7 +119,7 @@ describe.each(THEME_IDS)("%s's stamps", (id) => {
     const size = room.size(face.size)
     const box = room.boxed ? sides(declared(stamp, 'padding')) + 2 * face.border : 0
     it.each(room.words(id))('%s', (word) => {
-      expect(width(word, size, room.tracking) + box).toBeLessThanOrEqual(room.width)
+      expect(width(word, size, room.tracking(face.tight)) + box).toBeLessThanOrEqual(room.width)
     })
   })
 })
