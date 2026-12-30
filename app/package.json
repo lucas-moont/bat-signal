@@ -36,7 +36,6 @@
     "@fontsource/big-shoulders-stencil": "^5.3.0",
     "@fontsource/bowlby-one-sc": "^5.3.0",
     "@fontsource/bungee": "^5.3.0",
-    "@fontsource/changa-one": "^5.3.0",
     "@fontsource/federo": "^5.3.0",
     "@fontsource/grenze-gotisch": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
@@ -120,10 +119,6 @@
       {
         "from": "node_modules/@fontsource/bungee/LICENSE",
         "to": "licenses/Bungee.txt"
-      },
-      {
-        "from": "node_modules/@fontsource/changa-one/LICENSE",
-        "to": "licenses/Changa One.txt"
       },
       {
         "from": "node_modules/@fontsource/federo/LICENSE",

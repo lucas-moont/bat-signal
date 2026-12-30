@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Pose, Suit } from '../src/shared/suits'
-import { THEME_IDS, THEMES } from '../src/shared/themes'
+import { THEME_IDS, THEMES, type ThemeId } from '../src/shared/themes'
 import { CSS_COLOR_NAMES } from './cssColorNames'
 import { channels, resolved, themeVariables } from './rendererSources'
 
@@ -62,6 +62,9 @@ function colorsIn(value: string) {
 
 // DESIGN.md, the Bat-Clawd Costume Rule: the suit over his body, arms and legs, the cowl down to his
 // eyes, Clawd's orange as his jaw, and at rest a faint neutral rim (the red only as an aura).
+/** VERY DARK GREY's exceptions, each its own (DESIGN.md): lids half down at rest, a light for a rim, the robe. */
+const ROBED: ThemeId = 'the-lego-batman-movie-2017'
+
 describe('the Bat-Clawd Costume Rule', () => {
   it.each(THEME_IDS)('%s dresses him in its own variables', (id) => {
     for (const pose of allPoses(THEMES[id].suit))
@@ -83,7 +86,7 @@ describe('the Bat-Clawd Costume Rule', () => {
     const { suit } = THEMES[id]
     for (const pose of allPoses(suit)) {
       if (typeof pose.eyes === 'string') continue
-      const tall = suit.poses.sleeping.includes(pose) ? 0.5 : 1
+      const tall = id === ROBED && suit.poses.sleeping.includes(pose) ? 0.5 : 1
       for (const [x, y, w = 1, h = 1] of pose.eyes) {
         expect(w).toBeGreaterThanOrEqual(1)
         expect(h).toBeGreaterThanOrEqual(tall)
@@ -103,6 +106,17 @@ describe('the Bat-Clawd Costume Rule', () => {
     }
   })
 
+  // His orange off his jaw is drawn as layers, which the map can't show: the bathrobe's alone.
+  it.each(THEME_IDS)('%s bares him nowhere but in the bathrobe', (id) => {
+    const { suit } = THEMES[id]
+    const bare = (pose: Pose) =>
+      [...pose.behind, ...pose.front].some((layer) => 'fill' in layer && layer.fill === 'var(--clawd)')
+    for (const pose of allPoses(suit)) {
+      const home = !suit.poses.flying.includes(pose) && !suit.poses.alarmed.includes(pose)
+      expect(bare(pose)).toBe(id === ROBED && home)
+    }
+  })
+
   // Followed through its var() calls to the colors it is made of: each one neutral beside the Theme's
   // Alarm color, so neither the alarm written out nor one behind an alias passes.
   it.each(THEME_IDS)('%s rims his cowl and cape in a neutral, never in its Alarm color', (id) => {
@@ -113,7 +127,7 @@ describe('the Bat-Clawd Costume Rule', () => {
       const { hexes, names } = colorsIn(value)
       expect(value, name).not.toContain('var(')
       // `transparent`: no drawn rim, the Theme's light on his outline doing its work (VERY DARK GREY).
-      if (value !== 'transparent') expect(hexes.length, name).toBeGreaterThan(0)
+      if (id !== ROBED || value !== 'transparent') expect(hexes.length, name).toBeGreaterThan(0)
       expect(
         hexes.filter((hex) => !isNeutralBeside(alarms, hex)),
         name,

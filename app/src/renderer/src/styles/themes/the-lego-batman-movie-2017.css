@@ -352,6 +352,10 @@
   --bezel: #ff3a28;
   --bezel-glow: rgb(255 51 32 / 0.55);
 }
+/* Its rule in the screen's own lit red: the text's hot red is a shade paler, to read on the blues. */
+[data-theme='the-lego-batman-movie-2017'] .card--urgent::before {
+  background: var(--bezel);
+}
 [data-theme='the-lego-batman-movie-2017'] .card--stalled,
 [data-theme='the-lego-batman-movie-2017'] .card--stalled:hover {
   --glass-top: #141c30;
