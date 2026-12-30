@@ -192,7 +192,7 @@
   /* A piece's corners, barely softened. */
   --radius: 4px;
   /* The cards' black pieces are drawn as a border (below), not as shadows. */
-  --tile-edge: none;
+  --tile-edge: 0 0 transparent;
   --card-paper: transparent;
   --card-edge: none;
   --stamp-lift: 0px;
