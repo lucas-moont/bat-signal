@@ -2254,44 +2254,64 @@ export const SAME_BAT_TIME_SUIT: Suit = {
 }
 
 // --- VERY DARK GREY: Batman as The LEGO Batman Movie (2017) builds him (lego-batman.md, section 8;
-// very-dark-grey-build.md, section 6): a black moulded cowl with a hard shine and tall ears set on its
-// corners, the film's white lenses and Clawd's jaw; a black torso (jury decision 11) with the yellow
-// oval; a yellow pouch belt; black legs; a stiff cloth cape in a bell to his shins, its hem in points.
-// His body stays Clawd's: no minifigure head, hands or legs (section 3.2). On the perch he dines
-// alone. ---
+// lego-round-2-film.md): plain black plastic told apart by tone alone (cape, cowl, suit, arms and
+// legs, boots and gloves, each a step lighter), one small light on the cowl, tall ears on its corners,
+// the yellow oval and a belt of blocks. His body stays Clawd's: no minifigure head, hands or legs. At
+// rest, and dining alone on the perch, he wears the film's red bathrobe. ---
 
-/** The film's ears [73] [74]: tall, set on the cowl's corners, the outer edge nearly straight up. */
-const LEGO_EARS = earsOf(
-  'M3 2 L3.4 -1.2 L4 -1.2 L5.2 1.4 L5.2 2 Z M13 2 L12.6 -1.2 L12 -1.2 L10.8 1.4 L10.8 2 Z',
-)
-/** A hard shine on the near ear and along the cowl's dome, as the moulded plastic catches the light [74]. */
-const LEGO_SHINE: Layer = {
+/** The film's ears (frames 1471, 1786): tall and narrow on the cowl's corners, the outer edge upright. */
+const LEGO_EARS: Layer = {
   kind: 'path',
-  d: 'M3.6 -0.6 L3.9 -0.6 L4.3 1 L4 1 Z M5.2 1.3 L7.4 1.3 L7.4 1.7 L5.2 1.7 Z',
-  fill: 'var(--cowl-shine)',
+  d: 'M3 2.2 L3.1 -1 L3.6 -1 L4.7 1.2 L4.7 2.2 Z',
+  fill: 'var(--cowl)',
+  mirrored: true,
 }
-/** The belt a unit tall, then his black legs and boots. */
-const LEGO_BELOW = [
-  ...twice(['...bbbbbbbbbb...']),
-  ...twice(['....S.S..S.S....']),
-  ...twice(['....g.g..g.g....']),
-]
-/** Under the earless head the ears stand behind, as SILENT PREDATOR's; seated, the same as his. */
-const LEGO_STANDING = predatorMap([SUIT, SUIT, SUIT], LEGO_BELOW)
-
-/** The pouch belt [62] [75]: two pouches each side of a plain block, dark grooves between them. */
-const LEGO_POUCHES: Layer = {
+/** Where a lamp catches the cowl's dome: a hint, on the grid (more read as artificial, on screen). */
+const LEGO_SHINE: Layer = {
   kind: 'rects',
-  px: [
-    [4.6, 8, 0.25, 1],
-    [6.4, 8, 0.25, 1],
-    [9.35, 8, 0.25, 1],
-    [11.15, 8, 0.25, 1],
-  ],
-  fill: 'var(--buckle)',
+  px: [[4.5, 1.5, 1.5, 0.5]],
+  fill: 'var(--cowl-shine)',
+  opacity: 0.7,
 }
+const LEGO_SHOULDER: Layer = {
+  kind: 'rects',
+  px: [[3.5, 5.5, 0.5, 1]],
+  fill: 'var(--cowl-shine)',
+  opacity: 0.22,
+}
+const COWL_ROW = '...cccccccccc...'
+const LEGO_HEAD = [
+  ...twice(['................', COWL_ROW, COWL_ROW, COWL_ROW]),
+  ...twice(['...cc######cc...']),
+]
+const LEGO_LEGS = [...twice(['....L.L..L.L....']), ...twice(['....g.g..g.g....'])]
+/** His head over a body from his shoulders down; in the robe, drawn as layers, none. */
+const legoMap = (body: readonly string[] = []): OutfitMap => ({
+  top: 0,
+  rows: [...LEGO_HEAD, ...body],
+  legend: { ...LEGEND, L: 'var(--legs)' },
+})
+const LEGO_STANDING = legoMap([...twice([SUIT, SUIT, SUIT, '...bbbbbbbbbb...']), ...LEGO_LEGS])
+
+/** The belt: wider than his waist, blocks with dark grooves either side of a big square buckle. */
+const LEGO_BELT: Layer[] = [
+  { kind: 'rects', px: [[2.5, 8, 11, 1]], fill: 'var(--belt)' },
+  { kind: 'rects', px: [[2.5, 8, 11, 0.25]], fill: 'var(--belt-shine)' },
+  {
+    kind: 'rects',
+    px: [
+      [4.5, 8, 0.4, 1],
+      [6.3, 8, 0.4, 1],
+      [9.3, 8, 0.4, 1],
+      [11.1, 8, 0.4, 1],
+      [7, 7.75, 2, 1.5],
+    ],
+    fill: 'var(--buckle)',
+  },
+  { kind: 'rects', px: [[7.25, 8, 1.5, 1]], fill: 'var(--belt)' },
+]
 /** The 2017 oval on his chest, between his jaw and the belt. */
-const LEGO_CHEST = [...chestPlate(EMBLEM_2017, { cx: 8, cy: 6.6, rx: 2.3 }), LEGO_POUCHES]
+const LEGO_OVAL = chestPlate(EMBLEM_2017, { cx: 8, cy: 6.45, rx: 2.5 })
 
 /** The stiff cape's halves (the left; mirrored for the right), each hem in three points [76] [77]. */
 const LEGO_CAPE = {
@@ -2309,42 +2329,87 @@ const LEGO_BACK: Layer = {
   d: 'M2.6 8.2 L13.4 8.2 L13.8 11.3 L12.7 10.6 L11.4 11.5 L10 10.7 L8 11.5 L6 10.7 L4.6 11.5 L3.3 10.6 L2.2 11.3 Z',
   className: 'clawd__cape',
 }
-/** Each leg edged in the neutral rim, so his legs read on the black cape behind them. */
-const LEG_EDGES: Layer = {
-  kind: 'rects',
-  px: [4, 6, 9, 11].map((x) => [x - 0.25, 9, 1.5, 2.25] as const),
-  className: 'clawd__cowl-edge',
-}
-/** Closed round him, asleep, its hem in points. */
-const LEGO_WRAPPED =
-  'M2.6 6.2 L13.4 6.2 L14.4 10.6 L13 10 L11.6 10.9 L9.8 10.1 L8 10.9 L6.2 10.1 L4.4 10.9 L3 10 L1.6 10.6 Z'
 
-const legoPose = (map: OutfitMap, behind: Layer[], front: Layer[] = []) =>
-  pose(map, [...LEGO_EARS, ...behind], [LEGO_SHINE, ...front], { chest: LEGO_CHEST, edge: DECO_EDGE })
-
-const legoAsleep = seated(PREDATOR_SEATED, LEGO_WRAPPED, [...LEGO_EARS, DECO_EDGE], [LEGO_SHINE])
-
-/**
- * Standing in the air, the cape spread from his shoulders (one half; mirrored) and carried on behind
- * his legs, his arm and glove edged so they read on it.
- */
-const legoSpread = (cape: string, arm: string, glove: string) =>
-  legoPose(
-    LEGO_STANDING,
-    [LEGO_BACK, LEG_EDGES, { kind: 'cape', d: cape, mirrored: true }],
-    [...edgedArm(arm), ...edgedArm(glove, 'var(--gloves)')],
-  )
+/** In the suit, the cape spread behind him (one half; mirrored) and carried on behind his legs. */
+const legoSuited = (cape: string, arm: string, glove: string): Pose => ({
+  map: LEGO_STANDING,
+  behind: [LEGO_BACK, { kind: 'cape', d: cape, mirrored: true }, LEGO_EARS],
+  front: [
+    ...LEGO_OVAL,
+    ...LEGO_BELT,
+    LEGO_SHOULDER,
+    { kind: 'path', d: arm, fill: 'var(--arms)', mirrored: true },
+    { kind: 'path', d: glove, fill: 'var(--gloves)', mirrored: true },
+    LEGO_SHINE,
+  ],
+  eyes: 'open',
+})
 /** Flying, the glide [65]: his arms straight out, the cape spread under them as two bat wings. */
-const legoGlide = legoSpread(
+const legoGlide = legoSuited(
   LEGO_CAPE.wing,
   'M3 5.4 L0.2 5.4 L0.2 6.4 L3 6.4 Z',
   'M0.4 5.2 L-0.9 5.2 L-0.9 6.6 L0.4 6.6 Z',
 )
 /** Alarmed, the leap facing us [69]: arms out low from his shoulders, the cape spread wide behind them. */
-const legoAlarmed = legoSpread(
+const legoAlarmed = legoSuited(
   LEGO_CAPE.open,
   'M3.2 5.2 L3.2 6.4 L1.4 8.2 L0.6 7.4 Z',
   'M1.2 7.2 L0.1 8.4 L1 9.3 L2.1 8.1 Z',
+)
+
+/**
+ * The bathrobe [film: the wardrobe of robes, 1699; the kitchen, 1733; the dinner, 1786]: red to his
+ * knees, a pale shawl collar open on his bare chest, a tied belt. Clawd's orange shows on his chest,
+ * hands and legs too: the Costume Rule's one exception, for the robe only (the maintainer, on screen).
+ * A line of shadow under his jaw keeps it apart from his chest.
+ */
+const robe = (hem: number): Layer[] => [
+  { kind: 'rects', px: [4, 6, 9, 11].map((x) => [x, 9.5, 1, 1.5] as const), fill: 'var(--clawd)' },
+  { kind: 'path', d: `M3 5 L13 5 L13.6 ${hem} L2.4 ${hem} Z`, fill: 'var(--robe)' },
+  { kind: 'rects', px: [[2.9, 8.5, 10.2, 0.25]], fill: 'var(--robe-belt)', opacity: 0.5 },
+  { kind: 'path', d: `M8.4 8.5 L9 ${hem} L8.6 ${hem} L8.1 8.5 Z`, fill: 'var(--robe-belt)' },
+  { kind: 'path', d: 'M4.6 5 L11.4 5 L8.2 7.75 L7.8 7.75 Z', fill: 'var(--lapel)' },
+  { kind: 'path', d: 'M6.6 5 L9.4 5 L8 6.6 Z', fill: 'var(--clawd)' },
+  { kind: 'rects', px: [[6.5, 5, 3, 0.25]], fill: 'var(--chin-shadow)' },
+]
+const ROBE_KNOT: Layer[] = [
+  {
+    kind: 'path',
+    d: 'M2.9 7.75 L13.1 7.75 L13.15 8.5 L2.85 8.5 Z M7.5 8.5 L7 10 L7.7 10 L8 8.5 Z M8.2 8.5 L8.7 9.7 L9.3 9.7 L8.7 8.5 Z',
+    fill: 'var(--robe-belt)',
+  },
+  { kind: 'rects', px: [[7.5, 7.5, 1, 1]], fill: 'var(--robe-knot)' },
+]
+const legoRobed = (eyes: Pose['eyes'], front: Layer[]): Pose => ({
+  map: legoMap(),
+  behind: [LEGO_EARS],
+  front: [...front, LEGO_SHINE],
+  eyes,
+})
+/** At rest, up late in it: arms at his sides, his lids half down. */
+const legoAtHome = legoRobed(
+  [
+    [5, 3.5, 2, 0.5],
+    [9, 3.5, 2, 0.5],
+  ],
+  [
+    ...robe(9.5),
+    ...ROBE_KNOT,
+    {
+      kind: 'path',
+      d: 'M3.1 5.1 L1.5 5.6 L1 8.4 L2.7 8.4 L3.1 7 Z',
+      fill: 'var(--robe-sleeve)',
+      mirrored: true,
+    },
+    {
+      kind: 'rects',
+      px: [
+        [1.1, 8.4, 1.5, 0.9],
+        [13.4, 8.4, 1.5, 0.9],
+      ],
+      fill: 'var(--clawd)',
+    },
+  ],
 )
 
 /**
@@ -2377,25 +2442,33 @@ const cloche = (lift = 0): Layer[] => {
     },
   ]
 }
-/** Seated at the table, his gloves on it, and whatever is laid in front. */
-const atTable = (front: Layer[]): Pose =>
-  legoPose(
-    PREDATOR_SEATED,
-    [],
-    [
-      ...TABLE,
-      {
-        kind: 'rects',
-        px: [
-          [4.2, 7, 1.4, 0.8],
-          [10.4, 7, 1.4, 0.8],
-        ],
-        fill: 'var(--gloves)',
-      },
-      ...front,
-    ],
-  )
-const SEATED_ALONE = legoPose(PREDATOR_SEATED, [])
+/** Sat down in the robe, his sleeves reaching for the table, whatever is there drawn over them. */
+const seatedInRobe = (front: Layer[]): Pose =>
+  legoRobed('open', [
+    ...robe(9.6),
+    {
+      kind: 'path',
+      d: 'M3.1 5.1 L1.9 5.6 L2.4 7.5 L4.4 7.5 L3.4 6.6 Z',
+      fill: 'var(--robe-sleeve)',
+      mirrored: true,
+    },
+    ...front,
+  ])
+/** Seated at the table, his hands on it, and whatever is laid in front. */
+const atTable = (laid: Layer[]): Pose =>
+  seatedInRobe([
+    ...TABLE,
+    {
+      kind: 'rects',
+      px: [
+        [4.2, 7, 1.4, 0.8],
+        [10.4, 7, 1.4, 0.8],
+      ],
+      fill: 'var(--clawd)',
+    },
+    ...laid,
+  ])
+const SEATED_ALONE = seatedInRobe([])
 const DINNER_HELD = atTable(cloche())
 /** He sits; the table snaps in under his hands; the cloche lands; held, his eyes down to it. */
 const DINNER_FOR_ONE: Script = [
@@ -2408,7 +2481,7 @@ const DINNER_FOR_ONE: Script = [
 export const VERY_DARK_GREY_SUIT: Suit = {
   eyes: EYES,
   poses: {
-    sleeping: [legoAsleep],
+    sleeping: [legoAtHome],
     flying: [legoGlide, { ...legoGlide, transform: 'rotate(-4deg)' }],
     alarmed: [legoAlarmed],
   },

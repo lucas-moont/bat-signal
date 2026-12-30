@@ -78,12 +78,15 @@ describe('the Bat-Clawd Costume Rule', () => {
   })
 
   // A pose may move his eyes (looking up, say): they stay a unit at least, inside the cowl above
-  // his jaw, so they still read as his.
+  // his jaw, so they still read as his. At rest his lids may hang half down (VERY DARK GREY's robe).
   it.each(THEME_IDS)('%s keeps the eyes a pose moves in the cowl, a unit at least', (id) => {
-    for (const pose of allPoses(THEMES[id].suit)) {
+    const { suit } = THEMES[id]
+    for (const pose of allPoses(suit)) {
       if (typeof pose.eyes === 'string') continue
+      const tall = suit.poses.sleeping.includes(pose) ? 0.5 : 1
       for (const [x, y, w = 1, h = 1] of pose.eyes) {
-        expect(Math.min(w, h)).toBeGreaterThanOrEqual(1)
+        expect(w).toBeGreaterThanOrEqual(1)
+        expect(h).toBeGreaterThanOrEqual(tall)
         expect(x).toBeGreaterThanOrEqual(3)
         expect(x + w).toBeLessThanOrEqual(13)
         expect(y).toBeGreaterThanOrEqual(2)
@@ -109,7 +112,8 @@ describe('the Bat-Clawd Costume Rule', () => {
       const value = resolved(vars, vars.get(name) ?? '')
       const { hexes, names } = colorsIn(value)
       expect(value, name).not.toContain('var(')
-      expect(hexes.length, name).toBeGreaterThan(0)
+      // `transparent`: no drawn rim, the Theme's light on his outline doing its work (VERY DARK GREY).
+      if (value !== 'transparent') expect(hexes.length, name).toBeGreaterThan(0)
       expect(
         hexes.filter((hex) => !isNeutralBeside(alarms, hex)),
         name,
