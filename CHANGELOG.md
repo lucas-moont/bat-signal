@@ -16,6 +16,10 @@ All notable changes to Bat-Signal are documented here. The format follows [Keep 
 
 - The needs-you count on the masthead's bat is smaller (10px), so it marks the bat without covering it, in every Theme.
 
+### Fixed
+
+- A click's Signature pose cut short by something that needs you no longer plays again, on its own, once that is dealt with.
+
 ## [1.3.0] - 2026-10-22
 
 Three comic Themes join the four films, and Bat-Signal runs on Linux.
