@@ -42,6 +42,10 @@ Theme's own vector redraw (ADR 0001).
 | The disc | F, G | A round black plate, studs round a dome with the 2017 bat; lit yellow |
 | Bat-Clawd's suit | F-1471, F-1633 | Told apart by tone alone, one small light on the cowl. Stronger gloss was tried and read as artificial |
 | His bathrobe, at rest and at dinner | F-1699, F-1733, F-1786 | His chest bare, as in the film |
+| At rest: up late by the microwave | F-1733, F-1751 | The lobster goes round, he nods off, it dings and he wakes. Picked over a plain nod |
+| Working: at the Batcomputer | F-1683 | Its screens spread as a bat's wings; he reads one, then the other, and types. Picked over a glide (F-806, F-814), which read too close to the alarm |
+| Alarmed: the landing | F-814, F-823, F-824 | He drops in once, lands under his cape, throws it open, then stomps. Picked over a change from robe to suit |
+| On the perch: dinner served | F-1786 | He looks about for company, lifts the cloche off the lobster, and is soon drowsy |
 
 The images are renders of our own geometry (three.js, headless Chrome), about 480 KB in
 `app/src/renderer/src/assets/decor/batcave/`. The scenes' code and every rejected option are kept on
@@ -52,6 +56,7 @@ the branch `prototype/lego-a`, not here.
 1. **Bricks and plates are drawn as objects**, which the first round avoided
    (`very-dark-grey-build.md`, section 8). No logo, no word on a stud, no minifigure.
 2. **The Costume Rule**: in the bathrobe, and only there, Clawd's orange also shows on his chest,
-   hands and legs. His lids may hang half down at rest.
+   hands and legs. Off duty his lids droop, to a line as he nods off, and his head sinks half a unit
+   into the collar.
 3. **Alarm Color**: the masthead lights red with the count, and only then. The gate's wine and the
    robe's crimson are its unlit relatives (the robe 19.7 ΔE00 from its fill).
