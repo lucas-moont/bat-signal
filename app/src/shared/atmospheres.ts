@@ -318,7 +318,7 @@ export interface NoiseAtmosphere extends Scene {
 
 /**
  * A still scene: nothing crosses it, so it is only its backdrop (SAME BAT-TIME's sky and its Signal)
- * or nothing at all, the Theme's decor carrying the scene (VERY DARK GREY's walkway), still while
+ * or nothing at all, the Theme's decor carrying the scene (VERY DARK GREY's lane), still while
  * the Atmosphere is on.
  */
 export interface SkyAtmosphere extends Scene {
@@ -554,7 +554,7 @@ export const SILENT_PREDATOR_RAIN: RainAtmosphere = {
 }
 
 /**
- * VERY DARK GREY's Batcave: nothing moves. Its walkway, built of pieces, is a still drawing in the
+ * VERY DARK GREY's Batcave: nothing moves. Its lane, built of pieces, is a still picture in the
  * Theme's decor (--decor), so its canvas paints nothing.
  */
 export const VERY_DARK_GREY_CAVE: SkyAtmosphere = { kind: 'sky' }

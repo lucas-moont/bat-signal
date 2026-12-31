@@ -13,13 +13,14 @@ import {
   BODY_BOX,
   VIEW,
   GAZE,
+  reelAt,
   scriptAt,
   stillStep,
   type Layer,
   type Pose,
   type Poses,
   type Px,
-  type Step,
+  type ReelStep,
   type Suit,
 } from '@shared/suits'
 import { THEMES } from '@shared/themes'
@@ -235,7 +236,12 @@ function Mascot({ mood, size = 60, perched = false, reveal = false }: BatClawdPr
   const revealed =
     signature && revealShown ? scriptAt(signature, settled || calm ? Infinity : revealClock) : undefined
 
+  // A Mood told as a scene (suit.reels) plays it in place of its poses, but not on his watch, nor
+  // when calm: then the Mood's first pose stands still.
+  const reel = calm || watching ? undefined : suit.reels?.[mood]
+
   // Eyes follow the pointer while awake. Event-driven, so it costs nothing when the pointer rests.
+  // Kept fresh through a scene that leads his eyes too: the next one may hand them back.
   useEffect(() => {
     // The perch takes no pointer, and a reveal sets where he looks.
     if (mood === 'sleeping' || calm || perched || reveal) return
@@ -264,12 +270,14 @@ function Mascot({ mood, size = 60, perched = false, reveal = false }: BatClawdPr
   // Pixel-art pace: awake moods move at 4 frames a second. On the perch, a transparent window that
   // costs more to redraw, the watch steps once a second (and mostly stands still) and an alarm twice.
   // A Theme's Signature pose is revealed there first; its watch, which starts on the pose, waits for
-  // the reveal to settle.
-  const ticking = watching ? !signature || settled : mood !== 'sleeping' && !revealed
-  const clock = useFrame(!calm && ticking, watching ? 8 : perched ? 4 : 2)
+  // the reveal to settle. A scene keeps its own pace, and starts over when the Mood changes; on the
+  // perch its loop holds each step twice as long.
+  const ticking = watching ? !signature || settled : (mood !== 'sleeping' || !!reel) && !revealed
+  const pace = reel?.every ?? (watching ? 8 : perched ? 4 : 2)
+  const clock = useFrame(!calm && ticking, pace, reel)
   const frame = calm ? 0 : clock
   const watched = watching && ticking ? cycle(suit.watch, frame) : undefined
-  const step: Step | undefined = watched ?? revealed
+  const step: ReelStep | undefined = watched ?? revealed ?? (reel && reelAt(reel, frame, perched ? 2 : 1))
   const { pose, transform, blink } = step
     ? {
         pose: step.pose,
@@ -277,12 +285,18 @@ function Mascot({ mood, size = 60, perched = false, reveal = false }: BatClawdPr
         blink: false,
       }
     : moodFrame(mood, frame, suit.poses[mood])
-  // Still eyes when calm or asleep; on the perch they follow the watch, otherwise the pointer.
-  const stillEyes = calm || (!watching && mood === 'sleeping')
-  const eyes = stillEyes ? { x: 0, y: 0 } : step ? { x: step.look, y: step.lookY ?? 0 } : gaze
+  // Still eyes when calm or asleep; a script (the watch, a reveal, a scene) says where they look,
+  // otherwise the pointer.
+  const stillEyes = calm || (!watching && !reel && mood === 'sleeping')
+  const eyes = stillEyes
+    ? { x: 0, y: 0 }
+    : step?.look === undefined
+      ? gaze
+      : { x: step.look, y: step.lookY ?? 0 }
   // Asleep only the breath changes, so it skips React: the CSS `translate` property composes
-  // with the `transform` React sets.
-  const mover = useLiveStyle<HTMLSpanElement>(!calm && !perched && mood === 'sleeping', (el, now) => {
+  // with the `transform` React sets. A scene has its own signs of sleep, and things that don't breathe.
+  const breathing = !calm && !perched && !reel && mood === 'sleeping'
+  const mover = useLiveStyle<HTMLSpanElement>(breathing, (el, now) => {
     el.style.translate = now === null ? '' : `0 ${BREATH[Math.floor(now / BREATH_STEP_MS) % BREATH.length]}px`
   })
 
@@ -304,7 +318,8 @@ function Mascot({ mood, size = 60, perched = false, reveal = false }: BatClawdPr
           setRevealing(true)
           return
         }
-        if (hopping) return
+        // Nor in the middle of an arrival: the hop would pull him out of the air.
+        if (hopping || frame < (reel?.arrive?.length ?? 0)) return
         setHopping(true)
         setTimeout(() => setHopping(false), 700)
       }}

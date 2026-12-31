@@ -17,7 +17,7 @@ interface HeaderProps {
 export function Header({ needsYou, mood, onFold, onWatch, onHide }: HeaderProps) {
   const { terms, voice } = useWords()
   return (
-    <header className="header">
+    <header className={`header${needsYou > 0 ? ' header--alarm' : ''}`}>
       {/* The needs-you count hangs off the emblem like a stamp, taking no room in the row. */}
       <span className="header__brand">
         <BatEmblem size={48} lit={needsYou > 0} />

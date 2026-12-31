@@ -1190,7 +1190,7 @@ export const VERY_DARK_GREY_WORDS: Words = {
       kicker: 'The Batcomputer',
       atmosphere: {
         label: 'The Batcave',
-        hint: (t) => `The Batcave's walkway behind the ${lower(t.case.many)}`,
+        hint: (t) => `The Batcave's lane behind the ${lower(t.case.many)}`,
       },
     },
     // On the perch he dines alone, a covered plate at his side [46] [60].

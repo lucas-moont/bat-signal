@@ -1,16 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import type { Pose, Suit } from '../src/shared/suits'
-import { THEME_IDS, THEMES } from '../src/shared/themes'
+import { THEME_IDS, THEMES, type ThemeId } from '../src/shared/themes'
+import type { MascotMood } from '../src/shared/view'
 import { CSS_COLOR_NAMES } from './cssColorNames'
 import { channels, resolved, themeVariables } from './rendererSources'
 
-/** The poses he wears awake: flying, alarmed, and his Signature pose's steps. */
+/** A Mood's poses: its own, and its reel's if it has one. */
+const moodPoses = (suit: Suit, mood: MascotMood): Pose[] => {
+  const reel = suit.reels?.[mood]
+  return [...suit.poses[mood], ...[...(reel?.arrive ?? []), ...(reel?.loop ?? [])].map((step) => step.pose)]
+}
+/** The poses he wears awake: flying, alarmed, his Signature pose's steps and his watch on the perch. */
 const awakePoses = (suit: Suit): Pose[] => [
-  ...suit.poses.flying,
-  ...suit.poses.alarmed,
-  ...(suit.signature ?? []).map((step) => step.pose),
+  ...moodPoses(suit, 'flying'),
+  ...moodPoses(suit, 'alarmed'),
+  ...[...(suit.signature ?? []), ...suit.watch].map((step) => step.pose),
 ]
-const allPoses = (suit: Suit): Pose[] => [...suit.poses.sleeping, ...awakePoses(suit)]
+const allPoses = (suit: Suit): Pose[] => [...moodPoses(suit, 'sleeping'), ...awakePoses(suit)]
+/** Whether a pose is off duty: asleep, or on the perch, neither working nor alarmed. */
+const offDuty = (suit: Suit, pose: Pose) =>
+  !moodPoses(suit, 'flying').includes(pose) && !moodPoses(suit, 'alarmed').includes(pose)
 
 /** The letter that paints Clawd's own orange in a pose's map. */
 const bodyLetter = (pose: Pose) =>
@@ -62,6 +71,9 @@ function colorsIn(value: string) {
 
 // DESIGN.md, the Bat-Clawd Costume Rule: the suit over his body, arms and legs, the cowl down to his
 // eyes, Clawd's orange as his jaw, and at rest a faint neutral rim (the red only as an aura).
+/** VERY DARK GREY's exceptions, each its own (DESIGN.md): heavy lids and a nod off duty, a light for a rim, the robe. */
+const ROBED: ThemeId = 'the-lego-batman-movie-2017'
+
 describe('the Bat-Clawd Costume Rule', () => {
   it.each(THEME_IDS)('%s dresses him in its own variables', (id) => {
     for (const pose of allPoses(THEMES[id].suit))
@@ -78,16 +90,20 @@ describe('the Bat-Clawd Costume Rule', () => {
   })
 
   // A pose may move his eyes (looking up, say): they stay a unit at least, inside the cowl above
-  // his jaw, so they still read as his.
+  // his jaw, so they still read as his. In VERY DARK GREY's robe his lids may droop, down to a line, and
+  // his whole head, eyes and cowl together, sink half a unit into his collar as he nods off.
   it.each(THEME_IDS)('%s keeps the eyes a pose moves in the cowl, a unit at least', (id) => {
-    for (const pose of allPoses(THEMES[id].suit)) {
+    const { suit } = THEMES[id]
+    for (const pose of allPoses(suit)) {
       if (typeof pose.eyes === 'string') continue
+      const [tall, low] = id === ROBED && offDuty(suit, pose) ? [0.25, 4.5] : [1, 4]
       for (const [x, y, w = 1, h = 1] of pose.eyes) {
-        expect(Math.min(w, h)).toBeGreaterThanOrEqual(1)
+        expect(w).toBeGreaterThanOrEqual(1)
+        expect(h).toBeGreaterThanOrEqual(tall)
         expect(x).toBeGreaterThanOrEqual(3)
         expect(x + w).toBeLessThanOrEqual(13)
         expect(y).toBeGreaterThanOrEqual(2)
-        expect(y + h).toBeLessThanOrEqual(4)
+        expect(y + h).toBeLessThanOrEqual(low)
       }
     }
   })
@@ -100,6 +116,14 @@ describe('the Bat-Clawd Costume Rule', () => {
     }
   })
 
+  // His orange off his jaw is drawn as layers, which the map can't show: the bathrobe's alone.
+  it.each(THEME_IDS)('%s bares him nowhere but in the bathrobe', (id) => {
+    const { suit } = THEMES[id]
+    const bare = (pose: Pose) =>
+      [...pose.behind, ...pose.front].some((layer) => 'fill' in layer && layer.fill === 'var(--clawd)')
+    for (const pose of allPoses(suit)) expect(bare(pose)).toBe(id === ROBED && offDuty(suit, pose))
+  })
+
   // Followed through its var() calls to the colors it is made of: each one neutral beside the Theme's
   // Alarm color, so neither the alarm written out nor one behind an alias passes.
   it.each(THEME_IDS)('%s rims his cowl and cape in a neutral, never in its Alarm color', (id) => {
@@ -109,7 +133,8 @@ describe('the Bat-Clawd Costume Rule', () => {
       const value = resolved(vars, vars.get(name) ?? '')
       const { hexes, names } = colorsIn(value)
       expect(value, name).not.toContain('var(')
-      expect(hexes.length, name).toBeGreaterThan(0)
+      // `transparent`: no drawn rim, the Theme's light on his outline doing its work (VERY DARK GREY).
+      if (id !== ROBED || value !== 'transparent') expect(hexes.length, name).toBeGreaterThan(0)
       expect(
         hexes.filter((hex) => !isNeutralBeside(alarms, hex)),
         name,

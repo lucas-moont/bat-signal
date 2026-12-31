@@ -180,6 +180,7 @@
   --notice-tilt: none;
   --stamp-border: 1px;
   --stamp-size: 12px;
+  --stamp-tracking-tight: 0.12em;
   --stamp-weight: 700;
   --stamp-mask: none;
   /* The corners of cards, buttons and fields. */

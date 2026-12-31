@@ -174,3 +174,43 @@ describe('an aura kept for the alarm', () => {
     expect(draw({ mood: 'alarmed' })).toContain('clawd--aura')
   })
 })
+
+// A Mood may play a scene of its own in place of its poses (a reel): what the first frame shows, and
+// what stands still when nothing may move.
+describe("a Mood's reel", () => {
+  const reel = (arrive: string, loop: string) => ({
+    every: 2,
+    arrive: [{ pose: markedPose(arrive), look: 0, transform: 'translateY(-11px)' }],
+    loop: [{ pose: markedPose(loop) }] as const,
+  })
+  standInTheme({
+    suit: {
+      ...VENGEANCE_SUIT,
+      poses: { ...VENGEANCE_SUIT.poses, alarmed: [markedPose('6.11')], sleeping: [markedPose('6.12')] },
+      signature: [{ pose: held, look: 0 }],
+      watch: [{ pose: held, look: 0 }],
+      reels: { alarmed: reel('7.11', '7.12'), sleeping: reel('7.21', '7.22'), flying: reel('7.31', '7.32') },
+    },
+  })
+
+  it('starts with its arrival, in place of the pose', () => {
+    const alarmed = draw({ mood: 'alarmed' })
+    expect(alarmed).toContain('M0 0 L7.11 0 Z')
+    expect(alarmed).toContain('transform:translateY(-11px)')
+    expect(alarmed).not.toContain('M0 0 L6.11 0 Z')
+  })
+
+  // Never frozen in mid-air, nor on one foot.
+  it('stands in its pose instead when calm', () => {
+    const alarmed = draw({ mood: 'alarmed' }, true)
+    expect(alarmed).toContain('M0 0 L6.11 0 Z')
+    expect(alarmed).not.toContain('translateY(-11px)')
+    expect(draw({ mood: 'sleeping' }, true)).toContain('M0 0 L6.12 0 Z')
+  })
+
+  it('gives way to the watch on the perch, and to his Signature pose in the intro', () => {
+    expect(draw({ mood: 'sleeping', perched: true })).toContain('M0 0 L4.44 0 Z')
+    expect(draw({ mood: 'flying', reveal: true })).toContain('M0 0 L4.44 0 Z')
+    expect(draw({ mood: 'alarmed', perched: true })).toContain('M0 0 L7.11 0 Z')
+  })
+})

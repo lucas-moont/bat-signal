@@ -216,12 +216,13 @@ export const THEMES: Record<ThemeId, Theme> = {
     atmosphere: SAME_BAT_TIME_SKY,
   },
   /**
-   * The LEGO® Batman Movie (2017), VERY DARK GREY: the whole app built of plastic pieces in the film's
-   * black and yellow, the Batcomputer's red for what needs you, dinner for one on the perch.
+   * The LEGO® Batman Movie (2017), VERY DARK GREY: the film's Batcave seen from inside, its bat-shaped
+   * gate and his gantry behind the masthead, blue at rest and red for what needs you; the cards the
+   * Batcomputer's screens, and him in his bathrobe at rest and at dinner on the perch.
    */
   'the-lego-batman-movie-2017': {
     flag: 'brick',
-    ground: '#141517',
+    ground: '#040a1e',
     words: VERY_DARK_GREY_WORDS,
     emblem: EMBLEM_2017,
     suit: VERY_DARK_GREY_SUIT,

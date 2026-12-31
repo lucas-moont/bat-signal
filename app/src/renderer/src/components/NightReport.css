@@ -9,6 +9,10 @@
   line-height: 1.6;
   color: var(--ink);
 }
+/* The stamps' tracking in the margin, a Theme's own where its stamp face runs wide. */
+.report .stamp {
+  letter-spacing: var(--stamp-tracking-tight);
+}
 /* The margin rule runs the whole sheet. */
 .report::before {
   content: '';
@@ -290,7 +294,7 @@
   }
   /* Room for the column: stamps and headings track tighter at the narrowest width. */
   .report .stamp {
-    letter-spacing: 0.04em;
+    letter-spacing: min(0.04em, var(--stamp-tracking-tight));
   }
   .report__heading {
     letter-spacing: 0.08em;
