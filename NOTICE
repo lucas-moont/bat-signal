@@ -33,7 +33,7 @@ pictures in docs/screenshots/ that show it.
 
 The fonts are bundled from Fontsource under their own licences, not the MIT License:
 - Anton, Archivo, Bangers, Barlow Semi Condensed, Big Shoulders Stencil, Bowlby One SC, Bungee,
-  Changa One, Federo, Grenze Gotisch, JetBrains Mono, Josefin Sans, Limelight, Marcellus SC, Neucha,
+  Federo, Grenze Gotisch, JetBrains Mono, Josefin Sans, Limelight, Marcellus SC, Neucha,
   Rubik, Russo One, Shantell Sans and Staatliches: SIL Open Font License 1.1;
 - Luckiest Guy, Permanent Marker, Special Elite and Syncopate: Apache License 2.0.
 Each licence ships with the app (resources/licenses/<family>.txt), beside this notice and the
@@ -41,7 +41,8 @@ MIT License, and with its package (app/node_modules/@fontsource/<family>/LICENSE
 
 The VERY DARK GREY Theme follows The LEGO® Batman Movie (2017), by Warner Animation Group and DC
 Entertainment with the LEGO Group. LEGO® is a trademark of the LEGO Group of companies, which does
-not sponsor, authorize or endorse this project. Its studs, tiles and plastic are drawn here as plain
-textures; no LEGO logo, minifigure or brick is drawn, and Bat-Clawd keeps his own body.
+not sponsor, authorize or endorse this project. Its bricks, plates and studs are our own
+renders of plain, unmarked pieces; no LEGO logo or minifigure is drawn, and Bat-Clawd
+keeps his own body.
 
 Bat-Signal is a fan project, not affiliated with Warner Bros., DC Comics, the LEGO Group or Anthropic.
