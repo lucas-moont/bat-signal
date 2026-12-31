@@ -241,10 +241,10 @@ function Mascot({ mood, size = 60, perched = false, reveal = false }: BatClawdPr
   const reel = calm || watching ? undefined : suit.reels?.[mood]
 
   // Eyes follow the pointer while awake. Event-driven, so it costs nothing when the pointer rests.
-  const led = reel?.loop[0].look !== undefined
+  // Kept fresh through a scene that leads his eyes too: the next one may hand them back.
   useEffect(() => {
-    // The perch takes no pointer, and a reveal or a scene may set where he looks.
-    if (mood === 'sleeping' || calm || perched || reveal || led) return
+    // The perch takes no pointer, and a reveal sets where he looks.
+    if (mood === 'sleeping' || calm || perched || reveal) return
     let frame = 0
     const onMove = (e: PointerEvent) => {
       cancelAnimationFrame(frame)
@@ -265,7 +265,7 @@ function Mascot({ mood, size = 60, perched = false, reveal = false }: BatClawdPr
       window.removeEventListener('pointermove', onMove)
       cancelAnimationFrame(frame)
     }
-  }, [mood, calm, perched, reveal, led])
+  }, [mood, calm, perched, reveal])
 
   // Pixel-art pace: awake moods move at 4 frames a second. On the perch, a transparent window that
   // costs more to redraw, the watch steps once a second (and mostly stands still) and an alarm twice.
@@ -318,7 +318,8 @@ function Mascot({ mood, size = 60, perched = false, reveal = false }: BatClawdPr
           setRevealing(true)
           return
         }
-        if (hopping) return
+        // Nor in the middle of an arrival: the hop would pull him out of the air.
+        if (hopping || frame < (reel?.arrive?.length ?? 0)) return
         setHopping(true)
         setTimeout(() => setHopping(false), 700)
       }}

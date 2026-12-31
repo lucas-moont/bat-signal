@@ -2435,8 +2435,8 @@ const screens = (frame: number): Layer[] =>
     ]
   })
 const DESK_KEYS: readonly Px[] = [2, 4, 11, 13].map((x) => [x, 9.3, 1, 0.5])
-const LEGO_SEATED = legoMap([...twice([SUIT, SUIT, SUIT, SUIT]), ...LEGO_LEGS])
-/** Working: seated at the Batcomputer, his hands down on the desk in turn. */
+const LEGO_SEATED = legoMap(twice([SUIT, SUIT, SUIT, SUIT]))
+/** Working: seated at the Batcomputer, his hands down on the desk in turn; the desk hides his legs. */
 const atBatcomputer = (frame: number): Pose => {
   const [left, right] = frame % 2 ? [0, 0.5] : [0.5, 0]
   return {
@@ -2592,7 +2592,8 @@ const supperStep = (frame: number): Step => {
 }
 const LATE_SUPPER: Reel = {
   every: 4,
-  loop: [supperStep(0), ...Array.from({ length: 21 }, (_, i) => supperStep(i + 1))],
+  // Whole turns of the plate, so it goes round into the loop's start without a jerk.
+  loop: [supperStep(0), ...Array.from({ length: 6 * LOBSTER_TURNS.length - 1 }, (_, i) => supperStep(i + 1))],
 }
 
 /**
