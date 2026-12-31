@@ -113,6 +113,21 @@
   /* Dinner for one: the long table and its lit edge, and the cloche. */
   --table: #3a2f28;
   --table-shine: #6e5a4a;
+  --lobster: var(--robe-knot);
+  /* Up late by the microwave: its case, its lit window (brighter when it dings) and its green clock. */
+  --oven: #1b1e28;
+  --oven-edge: #566079;
+  --oven-lit: #e8a53c;
+  --oven-ding: #fff0b8;
+  --oven-clock: #63ff86;
+  --oven-clock-dim: #1f7a3a;
+  /* The Batcomputer: its screens, dim to lit, and the desk he types at. */
+  --screen: #2fa9cc;
+  --screen-dim: #17566f;
+  --screen-lit: #9ceefa;
+  --screen-frame: #071421;
+  --desk: #141823;
+  --desk-top: #39415a;
 
   /* The emblem: the 2017 print's bat across its yellow oval, in the masthead as on his chest. */
   --emblem: var(--chest);

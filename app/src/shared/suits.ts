@@ -90,9 +90,27 @@ export const GAZE = 0.6
 /** A script of steps, at least one. */
 export type Script = readonly [Step, ...Step[]]
 
+/** A step of a reel's loop: without a `look`, his eyes follow the pointer. */
+export type ReelStep = Omit<Step, 'look'> & { look?: number }
+
+/** A Mood told as a scene, in place of its poses: an arrival played once as the Mood begins, then a loop. */
+export interface Reel {
+  /** Ticks of the shared clock (8 a second) each step lasts. */
+  every: number
+  arrive?: readonly Step[]
+  loop: readonly [ReelStep, ...ReelStep[]]
+}
+
+/** A reel's step at a frame: its arrival in order, then its loop round and round, each step held `hold` frames. */
+export function reelAt({ arrive = [], loop }: Reel, frame: number, hold = 1): ReelStep {
+  return arrive[frame] ?? loop[Math.floor((frame - arrive.length) / hold) % loop.length] ?? loop[0]
+}
+
 export interface Suit {
   eyes: { open: readonly Px[]; shut: readonly Px[] }
   poses: Readonly<Record<MascotMood, Poses>>
+  /** Moods told as scenes in place of their poses, whose first is then what stands still when calm. */
+  reels?: Readonly<Partial<Record<MascotMood, Reel>>>
   /**
    * His watch on the perch, one step a second, while nothing needs the user. A suit with a Signature
    * pose reveals it there first, then keeps its watch on it: the watch starts on its final step.
@@ -2259,20 +2277,23 @@ export const SAME_BAT_TIME_SUIT: Suit = {
 // the yellow oval and a belt of blocks. His body stays Clawd's: no minifigure head, hands or legs. At
 // rest, and dining alone on the perch, he wears the film's red bathrobe. ---
 
-/** The film's ears (frames 1471, 1786): tall and narrow on the cowl's corners, the outer edge upright. */
-const LEGO_EARS: Layer = {
+/**
+ * The film's ears (frames 1471, 1786): tall and narrow on the cowl's corners, the outer edge upright;
+ * `sunk` units lower as he nods off.
+ */
+const legoEars = (sunk = 0): Layer => ({
   kind: 'path',
-  d: 'M3 2.2 L3.1 -1 L3.6 -1 L4.7 1.2 L4.7 2.2 Z',
+  d: `M3 ${2.2 + sunk} L3.1 ${sunk - 1} L3.6 ${sunk - 1} L4.7 ${1.2 + sunk} L4.7 ${2.2 + sunk} Z`,
   fill: 'var(--cowl)',
   mirrored: true,
-}
+})
 /** Where a lamp catches the cowl's dome: a hint, on the grid (more read as artificial, on screen). */
-const LEGO_SHINE: Layer = {
+const legoShine = (sunk = 0): Layer => ({
   kind: 'rects',
-  px: [[4.5, 1.5, 1.5, 0.5]],
+  px: [[4.5, 1.5 + sunk, 1.5, 0.5]],
   fill: 'var(--cowl-shine)',
   opacity: 0.7,
-}
+})
 const LEGO_SHOULDER: Layer = {
   kind: 'rects',
   px: [[3.5, 5.5, 0.5, 1]],
@@ -2313,12 +2334,15 @@ const LEGO_BELT: Layer[] = [
 /** The 2017 oval on his chest, between his jaw and the belt. */
 const LEGO_OVAL = chestPlate(EMBLEM_2017, { cx: 8, cy: 6.45, rx: 2.5 })
 
-/** The stiff cape's halves (the left; mirrored for the right), each hem in three points [76] [77]. */
+/** The stiff cape's halves (the left; mirrored for the right), its hem in points [76] [77], as he lands (F-814, F-823). */
 const LEGO_CAPE = {
-  /** Spread from his shoulders as he leaps at us, wider at the hem [69]. */
-  open: 'M3.4 5 L0.4 5 L-3.4 10.4 L-2 9.9 L-1 10.8 L0.2 10 L1.4 10.8 L2.4 10 L3.4 10.6 Z',
-  /** Spread flat as a bat's wing from wrist to hip, its edge in points [65]. */
-  wing: 'M3 5.2 L-4.6 4.8 L-4 6.2 L-2.8 5.9 L-2.5 7.4 L-1.2 7 L-0.8 8.5 L0.6 8.1 L1 9.4 L3 9.2 Z',
+  /** Blown up over his head as he drops. */
+  aloft: 'M3.4 6.4 L3 4.8 L0 2 L-3.6 -1 L-3 1.2 L-4.4 1.8 L-2.6 3.4 L-3.2 4.6 L-0.6 5.6 L1 7.4 Z',
+  /** Fallen round him as he touches down. */
+  bell: 'M3.4 5 L1.2 5.2 L-1.4 10.6 L0 10.2 L0.8 11 L2 10.3 L3.4 11 Z',
+  /** Thrown open, and swinging lower on each footfall. */
+  open: 'M3.4 4.8 L0.8 4 L-2.6 4.6 L-5.6 8.6 L-3.8 7.9 L-2.8 9.4 L-1.2 8.3 L0 9.6 L1.6 8.6 L3.4 9.2 Z',
+  low: 'M3.4 4.8 L0.8 4.4 L-2.2 5.6 L-4.8 9.8 L-3.2 9 L-2.2 10.4 L-0.8 9.2 L0.4 10.4 L1.8 9.4 L3.4 9.8 Z',
 }
 /**
  * Its back, the stiff bell seen behind him from the belt to below his boots, wider than his legs and
@@ -2330,32 +2354,135 @@ const LEGO_BACK: Layer = {
   className: 'clawd__cape',
 }
 
-/** In the suit, the cape spread behind him (one half; mirrored) and carried on behind his legs. */
-const legoSuited = (cape: string, arm: string, glove: string): Pose => ({
-  map: LEGO_STANDING,
-  behind: [LEGO_BACK, { kind: 'cape', d: cape, mirrored: true }, LEGO_EARS],
-  front: [
-    ...LEGO_OVAL,
-    ...LEGO_BELT,
-    LEGO_SHOULDER,
-    { kind: 'path', d: arm, fill: 'var(--arms)', mirrored: true },
-    { kind: 'path', d: glove, fill: 'var(--gloves)', mirrored: true },
-    LEGO_SHINE,
+/** Facing us in the suit, arms out low, the cape behind him and behind his legs; one boot up, on a stomp. */
+const legoSuited = (cape: string, lifted?: 'left' | 'right'): Pose => {
+  const boots = { left: '.........g.g....', right: '....g.g.........' }
+  const standing = LEGO_STANDING.rows
+  return {
+    map: lifted
+      ? { ...LEGO_STANDING, rows: [...standing.slice(0, -2), ...twice([boots[lifted]])] }
+      : LEGO_STANDING,
+    behind: [LEGO_BACK, { kind: 'cape', d: cape, mirrored: true }, legoEars()],
+    front: [
+      ...LEGO_OVAL,
+      ...LEGO_BELT,
+      LEGO_SHOULDER,
+      { kind: 'path', d: 'M3.2 5.2 L3.2 6.4 L1.4 8.2 L0.6 7.4 Z', fill: 'var(--arms)', mirrored: true },
+      { kind: 'path', d: 'M1.2 7.2 L0.1 8.4 L1 9.3 L2.1 8.1 Z', fill: 'var(--gloves)', mirrored: true },
+      legoShine(),
+    ],
+    eyes: 'open',
+  }
+}
+const [DROPPING, LANDED, THROWN_OPEN, FOOTFALL] = [
+  legoSuited(LEGO_CAPE.aloft),
+  legoSuited(LEGO_CAPE.bell),
+  legoSuited(LEGO_CAPE.open),
+  legoSuited(LEGO_CAPE.low),
+]
+/** Alarmed (F-814, F-823, F-824): he drops in, lands under his cape, throws it open and stomps at us. */
+const THE_LANDING: Reel = {
+  every: 2,
+  arrive: [
+    { pose: DROPPING, look: 0, lookY: 0.6, transform: 'translateY(-11px)' },
+    { pose: DROPPING, look: 0, lookY: 0.6, transform: 'translateY(-4px)' },
+    { pose: LANDED, look: 0, lookY: 0.6, transform: 'translateY(2px) scale(1.08, 0.86)' },
+    { pose: LANDED, look: 0, transform: 'translateY(1px) scale(1.03, 0.95)' },
+    { pose: THROWN_OPEN, look: 0, transform: 'translateY(-1px)' },
   ],
-  eyes: 'open',
+  loop: [
+    { pose: legoSuited(LEGO_CAPE.open, 'left'), transform: 'translate(-0.6px, -1px) rotate(-2deg)' },
+    { pose: FOOTFALL, transform: 'translateX(-0.6px)' },
+    { pose: legoSuited(LEGO_CAPE.open, 'right'), transform: 'translate(0.6px, -1px) rotate(2deg)' },
+    { pose: FOOTFALL, transform: 'translateX(0.6px)' },
+  ],
+}
+
+/** A screen of the Batcomputer: x, y, width and height, on his left (its twin is on his right). */
+type Screen = readonly [x: number, y: number, w: number, h: number]
+/** The screens spread from his shoulders as a bat's wing, the inner ones first (F-1683). */
+const WING_OF_SCREENS: readonly Screen[] = [
+  [0.1, 1.3, 2.5, 2.1],
+  [-2.6, 0.1, 2.5, 2.2],
+  [-5.6, -0.9, 2.8, 2.3],
+  [-0.2, 3.6, 2.6, 1.9],
+  [-2.9, 2.5, 2.5, 2],
+  [-5.3, 1.6, 2.2, 1.8],
+]
+/** How brightly a screen glows, in the order they flicker through. */
+const GLOWS = ['', '-dim', '', '-lit', '', '-dim', '', ''].map((glow) => `var(--screen${glow})`)
+const screens = (frame: number): Layer[] =>
+  [0, 1].flatMap((side) => {
+    const wing = WING_OF_SCREENS.map(([x, y, w, h]): Screen => [side ? 16 - x - w : x, y, w, h])
+    return [
+      { kind: 'rects', px: wing, fill: 'var(--screen-frame)' },
+      ...wing.map(([x, y, w, h], i): Layer => ({
+        kind: 'rects',
+        px: [[x + 0.2, y + 0.2, w - 0.4, h - 0.4]],
+        fill: GLOWS[(frame * 3 + i * 5 + side * 2) % GLOWS.length],
+      })),
+      // Lines of text that run longer and shorter; a tall screen has two.
+      {
+        kind: 'rects',
+        px: wing.flatMap(([x, y, w, h], i): Px[] => {
+          const run = ((frame + i + side) % 3) * 0.3
+          const lines: Px[] = [[x + 0.5, y + 0.55, Math.max(0.5, (w - 1) * (0.4 + run)), 0.35]]
+          return h > 2 ? [...lines, [x + 0.5, y + 1.25, (w - 1) * (1 - run), 0.35]] : lines
+        }),
+        fill: 'var(--screen-frame)',
+        opacity: 0.65,
+      },
+    ]
+  })
+const DESK_KEYS: readonly Px[] = [2, 4, 11, 13].map((x) => [x, 9.3, 1, 0.5])
+const LEGO_SEATED = legoMap([...twice([SUIT, SUIT, SUIT, SUIT]), ...LEGO_LEGS])
+/** Working: seated at the Batcomputer, his hands down on the desk in turn. */
+const atBatcomputer = (frame: number): Pose => {
+  const [left, right] = frame % 2 ? [0, 0.5] : [0.5, 0]
+  return {
+    map: LEGO_SEATED,
+    behind: [...screens(frame), legoEars()],
+    front: [
+      ...LEGO_OVAL,
+      LEGO_SHOULDER,
+      { kind: 'path', d: 'M3.1 5.2 L1.7 5.6 L2.4 8 L4.4 8 L3.4 6.6 Z', fill: 'var(--arms)', mirrored: true },
+      { kind: 'rects', px: [[0.4, 8.4, 15.2, 2.6]], fill: 'var(--desk)' },
+      { kind: 'rects', px: [[-0.4, 7.9, 16.8, 0.7]], fill: 'var(--desk-top)' },
+      { kind: 'rects', px: [[-0.4, 7.9, 16.8, 0.25]], fill: 'var(--screen)', opacity: 0.8 },
+      { kind: 'rects', px: DESK_KEYS.filter((_, i) => (i + frame) % 4 !== 0), fill: 'var(--belt)' },
+      {
+        kind: 'rects',
+        px: [
+          [4, 7 + left, 1.7, 0.9],
+          [10.3, 7 + right, 1.7, 0.9],
+        ],
+        fill: 'var(--gloves)',
+      },
+      legoShine(),
+      // The screens' light down both sides of his cowl.
+      {
+        kind: 'rects',
+        px: [
+          [3, 2, 0.5, 2.5],
+          [12.5, 2, 0.5, 2.5],
+        ],
+        fill: 'var(--screen)',
+        opacity: 0.55,
+      },
+    ],
+    eyes: 'open',
+  }
+}
+/** He reads one wing, then the other, then looks down at his hands. */
+const typing = (frame: number): Step => ({
+  pose: atBatcomputer(frame),
+  look: frame < 6 ? -GAZE : frame < 12 ? GAZE : 0,
+  lookY: frame < 12 ? 0 : 0.5,
 })
-/** Flying, the glide [65]: his arms straight out, the cape spread under them as two bat wings. */
-const legoGlide = legoSuited(
-  LEGO_CAPE.wing,
-  'M3 5.4 L0.2 5.4 L0.2 6.4 L3 6.4 Z',
-  'M0.4 5.2 L-0.9 5.2 L-0.9 6.6 L0.4 6.6 Z',
-)
-/** Alarmed, the leap facing us [69]: arms out low from his shoulders, the cape spread wide behind them. */
-const legoAlarmed = legoSuited(
-  LEGO_CAPE.open,
-  'M3.2 5.2 L3.2 6.4 L1.4 8.2 L0.6 7.4 Z',
-  'M1.2 7.2 L0.1 8.4 L1 9.3 L2.1 8.1 Z',
-)
+const THE_BATCOMPUTER: Reel = {
+  every: 2,
+  loop: [typing(0), ...Array.from({ length: 15 }, (_, i) => typing(i + 1))],
+}
 
 /**
  * The bathrobe [film: the wardrobe of robes, 1699; the kitchen, 1733; the dinner, 1786]: red to his
@@ -2380,37 +2507,93 @@ const ROBE_KNOT: Layer[] = [
   },
   { kind: 'rects', px: [[7.5, 7.5, 1, 1]], fill: 'var(--robe-knot)' },
 ]
-const legoRobed = (eyes: Pose['eyes'], front: Layer[]): Pose => ({
-  map: legoMap(),
-  behind: [LEGO_EARS],
-  front: [...front, LEGO_SHINE],
+/** In the robe; nodding off, his head sinks half a unit into the collar. */
+const legoRobed = (eyes: Pose['eyes'], front: Layer[], beside: Layer[] = [], sunk: 0 | 0.5 = 0): Pose => ({
+  map: sunk ? { ...legoMap(), rows: ['................', ...LEGO_HEAD.slice(0, -1)] } : legoMap(),
+  behind: [...beside, legoEars(sunk)],
+  front: [...front, legoShine(sunk)],
   eyes,
 })
-/** At rest, up late in it: arms at his sides, his lids half down. */
-const legoAtHome = legoRobed(
+/** His arms at his sides in it, his hands bare. */
+const ROBE_STANDING: Layer[] = [
+  ...robe(9.5),
+  ...ROBE_KNOT,
+  {
+    kind: 'path',
+    d: 'M3.1 5.1 L1.5 5.6 L1 8.4 L2.7 8.4 L3.1 7 Z',
+    fill: 'var(--robe-sleeve)',
+    mirrored: true,
+  },
+  {
+    kind: 'rects',
+    px: [
+      [1.1, 8.4, 1.5, 0.9],
+      [13.4, 8.4, 1.5, 0.9],
+    ],
+    fill: 'var(--clawd)',
+  },
+]
+/** His eyes at a height, as tall as his lids leave them. */
+const lids = (y: number, tall: number): readonly Px[] => [
+  [5, y, 2, tall],
+  [9, y, 2, tall],
+]
+const HALF_LIDS = lids(3.5, 0.5)
+
+/** The lobster going round in the microwave: broadside, turning, end on, turning back; its body, then its claws. */
+const LOBSTER_TURNS: readonly (readonly Px[])[] = [
   [
-    [5, 3.5, 2, 0.5],
-    [9, 3.5, 2, 0.5],
+    [16.4, 8.1, 2.7, 0.9],
+    [16.2, 7.5, 0.8, 0.7],
+    [18.4, 7.5, 0.8, 0.7],
   ],
   [
-    ...robe(9.5),
-    ...ROBE_KNOT,
-    {
-      kind: 'path',
-      d: 'M3.1 5.1 L1.5 5.6 L1 8.4 L2.7 8.4 L3.1 7 Z',
-      fill: 'var(--robe-sleeve)',
-      mirrored: true,
-    },
-    {
-      kind: 'rects',
-      px: [
-        [1.1, 8.4, 1.5, 0.9],
-        [13.4, 8.4, 1.5, 0.9],
-      ],
-      fill: 'var(--clawd)',
-    },
+    [16.9, 8.1, 1.7, 0.9],
+    [16.8, 7.5, 0.7, 0.7],
   ],
-)
+  [[17.2, 8, 1.1, 1]],
+  [
+    [16.9, 8.1, 1.7, 0.9],
+    [18, 7.5, 0.7, 0.7],
+  ],
+]
+/** The microwave at his side (F-1733, F-1751): its lit window, the plate turning, a green clock; bright when done. */
+const microwave = (turn: number, done = false): Layer[] => [
+  { kind: 'rects', px: [[15.2, 5.6, 6.6, 5.4]], fill: 'var(--oven-edge)' },
+  { kind: 'rects', px: [[15.45, 5.85, 6.1, 4.9]], fill: 'var(--oven)' },
+  { kind: 'rects', px: [[15.9, 6.6, 3.7, 3.3]], fill: done ? 'var(--oven-ding)' : 'var(--oven-lit)' },
+  { kind: 'rects', px: [[16.2, 9.2, 3.1, 0.4]], fill: 'var(--bone)' },
+  { kind: 'rects', px: LOBSTER_TURNS[turn % LOBSTER_TURNS.length] ?? [], fill: 'var(--robe)' },
+  {
+    kind: 'rects',
+    px: [[20.1, 6.6, 1.1, 0.8]],
+    fill: turn % 2 && !done ? 'var(--oven-clock-dim)' : 'var(--oven-clock)',
+  },
+  {
+    kind: 'rects',
+    px: [
+      [20.1, 7.9, 0.45, 0.45],
+      [20.75, 7.9, 0.45, 0.45],
+      [20.1, 8.7, 0.45, 0.45],
+      [20.75, 8.7, 0.45, 0.45],
+    ],
+    fill: 'var(--oven-edge)',
+  },
+]
+const byMicrowave = (eyes: Pose['eyes'], turn: number, { done = false, nod = false } = {}): Pose =>
+  legoRobed(eyes, ROBE_STANDING, microwave(turn, done), nod ? 0.5 : 0)
+/** At rest, up late: he watches the plate go round, his lids drop, he nods off; it dings and he wakes. */
+const supperStep = (frame: number): Step => {
+  if (frame < 8) return { pose: byMicrowave(HALF_LIDS, frame), look: GAZE }
+  if (frame < 10) return { pose: byMicrowave(lids(3.75, 0.25), frame), look: GAZE }
+  if (frame < 15) return { pose: byMicrowave(lids(4.25, 0.25), frame, { nod: true }), look: 0 }
+  if (frame < 17) return { pose: byMicrowave('open', 0, { done: true }), look: GAZE }
+  return { pose: byMicrowave(frame < 19 ? 'open' : HALF_LIDS, frame), look: GAZE }
+}
+const LATE_SUPPER: Reel = {
+  every: 4,
+  loop: [supperStep(0), ...Array.from({ length: 21 }, (_, i) => supperStep(i + 1))],
+}
 
 /**
  * Dinner for one [46] [60] (lego-batman.md, section 8.4): seated alone at a long low table, wider
@@ -2425,11 +2608,12 @@ const TABLE: Layer[] = [
   },
   { kind: 'rects', px: [[TABLE_TOP[0], TABLE_TOP[1], TABLE_TOP[2], 0.3]], fill: 'var(--table-shine)' },
 ]
-/** The cloche on its plate at his left, lifted `lift` units off it. */
-const cloche = (lift = 0): Layer[] => {
+/** The cloche on its plate at his left, lifted `lift` units off it and what it covered. */
+const cloche = (lift = 0, served: Layer[] = []): Layer[] => {
   const y = (v: number) => (v - lift).toFixed(1)
   return [
     { kind: 'rects', px: [[12.4, 7.2, 6, 0.3]], fill: 'var(--ash)' },
+    ...served,
     {
       kind: 'path',
       d: `M12.6 ${y(7.5)} Q12.8 ${y(4.6)} 15.4 ${y(4.4)} Q18 ${y(4.6)} 18.2 ${y(7.5)} Z M15 ${y(4.4)} L15.8 ${y(4.4)} L15.8 ${y(3.8)} L15 ${y(3.8)} Z`,
@@ -2443,8 +2627,8 @@ const cloche = (lift = 0): Layer[] => {
   ]
 }
 /** Sat down in the robe, his sleeves reaching for the table, whatever is there drawn over them. */
-const seatedInRobe = (front: Layer[]): Pose =>
-  legoRobed('open', [
+const seatedInRobe = (front: Layer[], eyes: Pose['eyes'] = 'open'): Pose =>
+  legoRobed(eyes, [
     ...robe(9.6),
     {
       kind: 'path',
@@ -2455,19 +2639,22 @@ const seatedInRobe = (front: Layer[]): Pose =>
     ...front,
   ])
 /** Seated at the table, his hands on it, and whatever is laid in front. */
-const atTable = (laid: Layer[]): Pose =>
-  seatedInRobe([
-    ...TABLE,
-    {
-      kind: 'rects',
-      px: [
-        [4.2, 7, 1.4, 0.8],
-        [10.4, 7, 1.4, 0.8],
-      ],
-      fill: 'var(--clawd)',
-    },
-    ...laid,
-  ])
+const atTable = (laid: Layer[], eyes?: Pose['eyes']): Pose =>
+  seatedInRobe(
+    [
+      ...TABLE,
+      {
+        kind: 'rects',
+        px: [
+          [4.2, 7, 1.4, 0.8],
+          [10.4, 7, 1.4, 0.8],
+        ],
+        fill: 'var(--clawd)',
+      },
+      ...laid,
+    ],
+    eyes,
+  )
 const SEATED_ALONE = seatedInRobe([])
 const DINNER_HELD = atTable(cloche())
 /** He sits; the table snaps in under his hands; the cloche lands; held, his eyes down to it. */
@@ -2478,22 +2665,59 @@ const DINNER_FOR_ONE: Script = [
   { pose: DINNER_HELD, look: GAZE, lookY: 0.6 },
 ]
 
+/** The cloche held high off the lobster (F-1786), its steam drifting one way and the other. */
+const served = (frame: number): Step => {
+  const drift = (frame % 2) * 0.5
+  const lobster: Layer[] = [
+    {
+      kind: 'rects',
+      px: [
+        [13.6, 6.4, 3.6, 0.9],
+        [13.2, 5.7, 1, 0.8],
+        [16.6, 5.7, 1, 0.8],
+      ],
+      fill: 'var(--lobster)',
+    },
+    {
+      kind: 'rects',
+      px: [
+        [14 + drift, 4.4, 0.5, 0.8],
+        [16.2 - drift, 4, 0.5, 0.8],
+      ],
+      fill: 'var(--bone)',
+      opacity: 0.6,
+    },
+  ]
+  return { pose: atTable(cloche(4.6, lobster)), look: GAZE, lookY: 0.6 }
+}
+const WAITING: Step = { pose: DINNER_HELD, look: 0 }
+const CLOCHE_AJAR: Step = { pose: atTable(cloche(1.5)), look: GAZE, lookY: 0.6 }
+const FULL: Step = { pose: atTable(cloche(), HALF_LIDS), look: 0 }
+
 export const VERY_DARK_GREY_SUIT: Suit = {
   eyes: EYES,
+  // What stands still when calm: each scene's own moment.
   poses: {
-    sleeping: [legoAtHome],
-    flying: [legoGlide, { ...legoGlide, transform: 'rotate(-4deg)' }],
-    alarmed: [legoAlarmed],
+    sleeping: [byMicrowave(HALF_LIDS, 0)],
+    flying: [atBatcomputer(0)],
+    alarmed: [THROWN_OPEN],
   },
-  // On the perch he dines alone; at the end of his watch the cloche lifts a unit and settles.
-  watch: watchOn(
-    DINNER_FOR_ONE,
-    [{ look: -GAZE }, { look: GAZE, lookY: 0.6 }],
-    [
-      { pose: atTable(cloche(1)), look: GAZE, lookY: 0.6 },
-      { pose: DINNER_HELD, look: GAZE, lookY: 0.6 },
-    ],
-  ),
+  reels: { sleeping: LATE_SUPPER, flying: THE_BATCOMPUTER, alarmed: THE_LANDING },
+  // On the perch he dines alone: he looks about for company, serves himself, and is soon drowsy.
+  watch: [
+    WAITING,
+    WAITING,
+    WAITING,
+    { ...WAITING, look: -GAZE },
+    { ...WAITING, look: -GAZE },
+    { ...WAITING, look: GAZE },
+    { ...WAITING, look: GAZE, lookY: 0.6 },
+    CLOCHE_AJAR,
+    ...[0, 1, 2, 3].map(served),
+    CLOCHE_AJAR,
+    FULL,
+    FULL,
+  ],
   signature: DINNER_FOR_ONE,
   // Red is the Alarm color and is worn nowhere at rest: the aura only while something needs you.
   aura: 'alarmed',

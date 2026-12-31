@@ -96,16 +96,17 @@ export function useLiveStyle<T extends HTMLElement>(
 /**
  * A frame counter that advances every `every` ticks (8 ticks a second) while `active`, from 0
  * each time it becomes active, so a script started twice plays from its start both times. Inactive,
- * it keeps its last value: a script held on its final step stops the clock and stays put.
+ * it keeps its last value: a script held on its final step stops the clock and stays put. A new
+ * `script` while it runs starts it over too: one script taking another's place plays from its start.
  */
-export function useFrame(active: boolean, every = 1): number {
+export function useFrame(active: boolean, every = 1, script?: unknown): number {
   const [frame, setFrame] = useState(0)
   // Restarted during render (React's pattern for reacting to a changed input), not in an effect;
   // and 0 at once, in this render too, so nothing reads the last run's frame as this run's.
-  const [wasActive, setWasActive] = useState(active)
+  const [was, setWas] = useState({ active, script })
   let shown = frame
-  if (wasActive !== active) {
-    setWasActive(active)
+  if (was.active !== active || was.script !== script) {
+    setWas({ active, script })
     if (active) {
       setFrame(0)
       shown = 0

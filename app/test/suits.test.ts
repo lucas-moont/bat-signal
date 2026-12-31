@@ -5,13 +5,16 @@ import {
   BLUE_COLLAR_SUIT,
   chestPlate,
   DARK_DECO_SUIT,
+  GAZE,
   HOLIDAY_SUIT,
   PALE_MOONLIGHT_SUIT,
   SAME_BAT_TIME_SUIT,
   SILENT_PREDATOR_SUIT,
+  reelAt,
   scriptAt,
   stillStep,
   VENGEANCE_SUIT,
+  VERY_DARK_GREY_SUIT,
   watchOn,
   type Layer,
   type Pose,
@@ -35,6 +38,26 @@ describe('a script on the clock', () => {
 
   it('gives its final step for Infinity, as under reduced motion', () => {
     expect(scriptAt(steps, Infinity)).toBe(steps[2])
+  })
+})
+
+describe("a Mood's reel on the clock", () => {
+  const [land, stand] = [steps[0], steps[1]!]
+  const reel = { every: 2, arrive: [land, stand], loop: steps }
+
+  it('plays its arrival once, then goes round its loop', () => {
+    const shown = [0, 1, 2, 3, 4, 5, 6].map((n) => reelAt(reel, n))
+    expect(shown).toEqual([land, stand, steps[0], steps[1], steps[2], steps[0], steps[1]])
+  })
+
+  it('goes straight to its loop without one', () => {
+    expect(reelAt({ every: 2, loop: steps }, 1)).toBe(steps[1])
+  })
+
+  // The perch redraws a see-through window: its loop holds each step longer, its arrival does not.
+  it('holds each step of its loop longer where it is asked to', () => {
+    const shown = [0, 1, 2, 3, 4, 5].map((n) => reelAt(reel, n, 2))
+    expect(shown).toEqual([land, stand, steps[0], steps[0], steps[1], steps[1]])
   })
 })
 
@@ -382,5 +405,65 @@ describe("SAME BAT-TIME's suit", () => {
     const asleep = poses.sleeping[0]
     expect(asleep.eyes).toBe('shut')
     expect(fills(asleep)).toEqual(expect.arrayContaining(['var(--cowl-shine)', 'var(--bone)']))
+  })
+})
+
+// VERY DARK GREY's suit (lego-round-2-film.md), a scene of the film per Mood, picked on screen: the
+// microwave at rest, the Batcomputer while Claude works, the landing when something needs you, and
+// dinner for one on the perch.
+describe("VERY DARK GREY's suit", () => {
+  const { poses, reels, watch } = VERY_DARK_GREY_SUIT
+  const [rest, work, alarm] = [reels!.sleeping!, reels!.flying!, reels!.alarmed!]
+  const layers = (p: Pose) => [...p.behind, ...p.front]
+  const fills = (p: Pose) => layers(p).flatMap((l) => ('fill' in l && l.fill ? [l.fill] : []))
+  const every = [
+    ...[rest, work, alarm].flatMap((reel) => [...(reel.arrive ?? []), ...reel.loop]),
+    ...VERY_DARK_GREY_SUIT.signature!,
+    ...watch,
+  ].map((step) => step.pose)
+
+  it('wears nothing in the Alarm color: red is only the light around him', () => {
+    for (const p of [...every, ...poses.sleeping, ...poses.flying, ...poses.alarmed])
+      expect(fills(p).filter((fill) => fill.includes('--signal'))).toEqual([])
+  })
+
+  it('nods off by the microwave, and wakes when it lights up', () => {
+    const lit = (p: Pose) => fills(p).includes('var(--oven-ding)')
+    const nodding = (p: Pose) => p.eyes !== 'open' && p.eyes !== 'shut' && p.eyes[0]![1] > 4
+    const ding = rest.loop.findIndex((step) => lit(step.pose))
+    expect(nodding(rest.loop[ding - 1]!.pose)).toBe(true)
+    expect(rest.loop[ding]!.pose.eyes).toBe('open')
+    expect(rest.loop[ding]!.look).toBe(GAZE)
+  })
+
+  it('looks from one wing of screens to the other as he types', () => {
+    expect(new Set(work.loop.map((step) => step.look))).toEqual(new Set([-GAZE, 0, GAZE]))
+    for (const step of work.loop) expect(fills(step.pose)).toContain('var(--screen-lit)')
+  })
+
+  // He drops in once; then he stomps, his eyes free to follow the pointer as in every Theme.
+  it('drops in from above, then stomps where he stands', () => {
+    const heights = alarm.arrive!.map((step) =>
+      Number(/translateY\((-?\d+)px\)/.exec(step.transform ?? '')?.[1]),
+    )
+    expect(heights[0]).toBeLessThan(-8)
+    expect(Math.abs(heights.at(-1)!)).toBeLessThanOrEqual(2)
+    for (const step of alarm.loop) expect(step.look).toBeUndefined()
+  })
+
+  it('stomps a boot at a time, the other where it stood', () => {
+    const boots = alarm.loop.map((step) => step.pose.map.rows.at(-1))
+    expect(boots).toEqual(['.........g.g....', '....g.g..g.g....', '....g.g.........', '....g.g..g.g....'])
+  })
+
+  it('stands on both feet where nothing moves', () => {
+    expect(poses.alarmed[0].map.rows.at(-1)).toBe('....g.g..g.g....')
+  })
+
+  it('lifts the cloche off his lobster once a watch, and starts with it shut', () => {
+    const served = watch.map((step) => fills(step.pose).includes('var(--lobster)'))
+    expect(served[0]).toBe(false)
+    expect(served.lastIndexOf(true) - served.indexOf(true)).toBe(served.filter(Boolean).length - 1)
+    expect(served.filter(Boolean).length).toBeGreaterThanOrEqual(3)
   })
 })

@@ -78,6 +78,10 @@ _Avoid_: Sprite, frame, mood
 A Pose a Theme swaps in for one of its Moods, from an iconic moment of its version of Batman (VENGEANCE flies in the wingsuit glide and raises a flare when alarmed).
 _Avoid_: Special pose, Easter egg
 
+**Reel**:
+A scene a Theme tells for a Mood in place of its Poses: an arrival played once, if it has one, then a loop (VERY DARK GREY's Bat-Clawd drops in and stomps when something needs you).
+_Avoid_: Animation, clip, sequence
+
 **Signature pose**:
 A Theme's most iconic Pose, shown on the perch, in the intro and when the user clicks Bat-Clawd, and held still on its folder in the Theme picker.
 _Avoid_: Easter egg, special mood

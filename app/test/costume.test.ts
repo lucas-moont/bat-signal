@@ -1,16 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import type { Pose, Suit } from '../src/shared/suits'
 import { THEME_IDS, THEMES, type ThemeId } from '../src/shared/themes'
+import type { MascotMood } from '../src/shared/view'
 import { CSS_COLOR_NAMES } from './cssColorNames'
 import { channels, resolved, themeVariables } from './rendererSources'
 
-/** The poses he wears awake: flying, alarmed, and his Signature pose's steps. */
+/** A Mood's poses: its own, and its reel's if it has one. */
+const moodPoses = (suit: Suit, mood: MascotMood): Pose[] => {
+  const reel = suit.reels?.[mood]
+  return [...suit.poses[mood], ...[...(reel?.arrive ?? []), ...(reel?.loop ?? [])].map((step) => step.pose)]
+}
+/** The poses he wears awake: flying, alarmed, his Signature pose's steps and his watch on the perch. */
 const awakePoses = (suit: Suit): Pose[] => [
-  ...suit.poses.flying,
-  ...suit.poses.alarmed,
-  ...(suit.signature ?? []).map((step) => step.pose),
+  ...moodPoses(suit, 'flying'),
+  ...moodPoses(suit, 'alarmed'),
+  ...[...(suit.signature ?? []), ...suit.watch].map((step) => step.pose),
 ]
-const allPoses = (suit: Suit): Pose[] => [...suit.poses.sleeping, ...awakePoses(suit)]
+const allPoses = (suit: Suit): Pose[] => [...moodPoses(suit, 'sleeping'), ...awakePoses(suit)]
+/** Whether a pose is off duty: asleep, or on the perch, neither working nor alarmed. */
+const offDuty = (suit: Suit, pose: Pose) =>
+  !moodPoses(suit, 'flying').includes(pose) && !moodPoses(suit, 'alarmed').includes(pose)
 
 /** The letter that paints Clawd's own orange in a pose's map. */
 const bodyLetter = (pose: Pose) =>
@@ -62,7 +71,7 @@ function colorsIn(value: string) {
 
 // DESIGN.md, the Bat-Clawd Costume Rule: the suit over his body, arms and legs, the cowl down to his
 // eyes, Clawd's orange as his jaw, and at rest a faint neutral rim (the red only as an aura).
-/** VERY DARK GREY's exceptions, each its own (DESIGN.md): lids half down at rest, a light for a rim, the robe. */
+/** VERY DARK GREY's exceptions, each its own (DESIGN.md): heavy lids and a nod off duty, a light for a rim, the robe. */
 const ROBED: ThemeId = 'the-lego-batman-movie-2017'
 
 describe('the Bat-Clawd Costume Rule', () => {
@@ -81,19 +90,20 @@ describe('the Bat-Clawd Costume Rule', () => {
   })
 
   // A pose may move his eyes (looking up, say): they stay a unit at least, inside the cowl above
-  // his jaw, so they still read as his. At rest his lids may hang half down (VERY DARK GREY's robe).
+  // his jaw, so they still read as his. In VERY DARK GREY's robe his lids may droop, down to a line, and
+  // his whole head, eyes and cowl together, sink half a unit into his collar as he nods off.
   it.each(THEME_IDS)('%s keeps the eyes a pose moves in the cowl, a unit at least', (id) => {
     const { suit } = THEMES[id]
     for (const pose of allPoses(suit)) {
       if (typeof pose.eyes === 'string') continue
-      const tall = id === ROBED && suit.poses.sleeping.includes(pose) ? 0.5 : 1
+      const [tall, low] = id === ROBED && offDuty(suit, pose) ? [0.25, 4.5] : [1, 4]
       for (const [x, y, w = 1, h = 1] of pose.eyes) {
         expect(w).toBeGreaterThanOrEqual(1)
         expect(h).toBeGreaterThanOrEqual(tall)
         expect(x).toBeGreaterThanOrEqual(3)
         expect(x + w).toBeLessThanOrEqual(13)
         expect(y).toBeGreaterThanOrEqual(2)
-        expect(y + h).toBeLessThanOrEqual(4)
+        expect(y + h).toBeLessThanOrEqual(low)
       }
     }
   })
@@ -111,10 +121,7 @@ describe('the Bat-Clawd Costume Rule', () => {
     const { suit } = THEMES[id]
     const bare = (pose: Pose) =>
       [...pose.behind, ...pose.front].some((layer) => 'fill' in layer && layer.fill === 'var(--clawd)')
-    for (const pose of allPoses(suit)) {
-      const home = !suit.poses.flying.includes(pose) && !suit.poses.alarmed.includes(pose)
-      expect(bare(pose)).toBe(id === ROBED && home)
-    }
+    for (const pose of allPoses(suit)) expect(bare(pose)).toBe(id === ROBED && offDuty(suit, pose))
   })
 
   // Followed through its var() calls to the colors it is made of: each one neutral beside the Theme's
