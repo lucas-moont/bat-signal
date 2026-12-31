@@ -233,6 +233,8 @@ function Mascot({ mood, size = 60, perched = false, reveal = false }: BatClawdPr
     if (holds) setSettled(true)
     else setRevealing(false)
   }
+  // A click's is forgotten when the alarm cuts it short, or it would play again, unasked, after it.
+  if (revealing && !holds && mood === 'alarmed') setRevealing(false)
   const revealed =
     signature && revealShown ? scriptAt(signature, settled || calm ? Infinity : revealClock) : undefined
 
