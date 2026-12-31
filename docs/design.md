@@ -26,3 +26,7 @@ The renderer serves the same demo data while you work on a design: open it with 
 ## Icons
 
 The tray and toast icons in `app/resources/icons/`, and `screenshots/tray.png`, are drawn by `npm run icons` (`app/scripts/icons.mts`) from the bat in `app/src/shared/emblems.ts` (VENGEANCE's: the tray never follows a Theme), so the bat has one source. After changing the emblem, run it and commit the result; `app/test/icons.test.ts` fails when the icons fall behind.
+
+## VERY DARK GREY's images
+
+The Batcave behind VERY DARK GREY, its disc and the pieces on its cards (`app/src/renderer/src/assets/decor/batcave/`) are renders of our own geometry: `npm run batcave` draws them all, and `npm run batcave -- gate` one scene of `app/scripts/batcave/scenes/`. After changing a scene, run it, look at the result and commit both. A run may differ from the last by a shade, never by eye.
