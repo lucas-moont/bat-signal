@@ -47,9 +47,9 @@ Theme's own vector redraw (ADR 0001).
 | Alarmed: the landing | F-814, F-823, F-824 | He drops in once, lands under his cape, throws it open, then stomps. Picked over a change from robe to suit |
 | On the perch: dinner served | F-1786 | He looks about for company, lifts the cloche off the lobster, and is soon drowsy |
 
-The images are renders of our own geometry (three.js, headless Chrome), about 480 KB in
-`app/src/renderer/src/assets/decor/batcave/`. The scenes' code and every rejected option are kept on
-the branch `prototype/lego-a`, not here.
+The images are renders of our own geometry (three.js), about 480 KB in
+`app/src/renderer/src/assets/decor/batcave/`. The scenes' code is in `app/scripts/batcave/`, run by
+`npm run batcave`. The prototypes and their rejected options were not kept.
 
 ## 4. Rules this Theme bends
 
